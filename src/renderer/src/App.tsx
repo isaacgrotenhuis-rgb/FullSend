@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactElement } from "react";
 import {
+  DEFAULT_RAMP_IN_SEC,
   type BleConnectionEntry,
   type BleRole,
   type BleState,
@@ -86,6 +87,7 @@ export const App = (): ReactElement => {
   const [profileMapDraft, setProfileMapDraft] = useState("");
   const [profileThresholdHrDraft, setProfileThresholdHrDraft] = useState("");
   const [profileMaxHrDraft, setProfileMaxHrDraft] = useState("");
+  const [profileRampInDraft, setProfileRampInDraft] = useState("");
   const [fitnessTests, setFitnessTests] = useState<FitnessTestRecord[]>([]);
   const [weightUnit, setWeightUnit] = useWeightUnit();
 
@@ -109,7 +111,6 @@ export const App = (): ReactElement => {
   const [fitnessBriefingOpen, setFitnessBriefingOpen] = useState(false);
   const [liveWorkoutBusy, setLiveWorkoutBusy] = useState(false);
   const [liveWorkoutError, setLiveWorkoutError] = useState<string | null>(null);
-  const [rampDurationInput, setRampDurationInput] = useState("15");
 
   const [planId, setPlanId] = useState("");
   const [weeks, setWeeks] = useState<EventPlanWeek[]>([]);
@@ -221,7 +222,6 @@ export const App = (): ReactElement => {
   useEffect(() => {
     const unsubscribe = window.kickr.workout.subscribeSession((nextState) => {
       setWorkoutSessionState(nextState);
-      setRampDurationInput(String(nextState.rampDurationSec));
     });
     return unsubscribe;
   }, []);
@@ -450,19 +450,6 @@ export const App = (): ReactElement => {
     await runWorkoutAction(() => window.kickr.workout.setIntensity({ sessionId, intensityMultiplier: next }));
   };
 
-  const applyRampDuration = async (): Promise<void> => {
-    const sessionId = workoutSessionState?.sessionId;
-    if (!sessionId) {
-      return;
-    }
-    const parsed = Number(rampDurationInput);
-    if (!Number.isFinite(parsed)) {
-      return;
-    }
-    const clamped = Math.min(60, Math.max(0, Math.round(parsed)));
-    await runWorkoutAction(() => window.kickr.workout.setRampDuration({ sessionId, rampDurationSec: clamped }));
-  };
-
   const closeLiveWorkout = (): void => {
     setActiveIntervals(null);
     setActiveWorkoutName(null);
@@ -592,6 +579,7 @@ export const App = (): ReactElement => {
     setProfileMapDraft(profile?.mapWatts != null ? String(profile.mapWatts) : "");
     setProfileThresholdHrDraft(profile?.thresholdHrBpm != null ? String(profile.thresholdHrBpm) : "");
     setProfileMaxHrDraft(profile?.maxHrBpm != null ? String(profile.maxHrBpm) : "");
+    setProfileRampInDraft(String(profile?.rampInSec ?? DEFAULT_RAMP_IN_SEC));
     setProfileError(null);
     setProfileEditing(true);
   };
@@ -630,6 +618,8 @@ export const App = (): ReactElement => {
       const mapValue = parseOptional(profileMapDraft, "MAP", 100, 1000);
       const thresholdHrValue = parseOptional(profileThresholdHrDraft, "Threshold heart rate", 80, 220);
       const maxHrValue = parseOptional(profileMaxHrDraft, "Max heart rate", 100, 230);
+      // Blank resets to the default rather than turning ramp-in off; 0 turns it off.
+      const rampInValue = parseOptional(profileRampInDraft, "Ramp-in", 0, 60);
       await applyProfileUpdate({
         name: trimmedName === "" ? null : trimmedName,
         email: trimmedEmail === "" ? null : trimmedEmail,
@@ -637,7 +627,8 @@ export const App = (): ReactElement => {
         ftpWatts: ftpValue !== null ? Math.round(ftpValue) : null,
         mapWatts: mapValue,
         thresholdHrBpm: thresholdHrValue,
-        maxHrBpm: maxHrValue
+        maxHrBpm: maxHrValue,
+        rampInSec: rampInValue
       });
       setProfileEditing(false);
     } catch (error) {
@@ -811,9 +802,6 @@ export const App = (): ReactElement => {
           fetchFitnessTestResult={fetchFitnessTestResult}
           applyFitnessTest={applyFitnessTest}
           profile={profile}
-          rampDurationInput={rampDurationInput}
-          setRampDurationInput={setRampDurationInput}
-          applyRampDuration={applyRampDuration}
         />
       ) : page === "onboarding" ? (
         <OnboardingFlow
@@ -885,6 +873,8 @@ export const App = (): ReactElement => {
             setThresholdHrDraft: setProfileThresholdHrDraft,
             maxHrDraft: profileMaxHrDraft,
             setMaxHrDraft: setProfileMaxHrDraft,
+            rampInDraft: profileRampInDraft,
+            setRampInDraft: setProfileRampInDraft,
             startEdit: startProfileEdit,
             cancelEdit: cancelProfileEdit,
             save: saveProfile

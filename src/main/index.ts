@@ -46,10 +46,14 @@ const bootstrap = async (): Promise<void> => {
     transitionStore: databaseService.repositories.bleStateTransitions,
     deviceStore: databaseService.repositories.devices
   });
+  const profileService = new ProfileService(databaseService.repositories);
   const workoutEngine = new ErgWorkoutEngine(bleService, {
     workoutSessions: databaseService.repositories.workoutSessions,
     workoutSessionEvents: databaseService.repositories.workoutSessionEvents,
     workoutSessionTelemetry: databaseService.repositories.workoutSessionTelemetry
+  }, {
+    // Read at each ride start, so a Profile change applies to the next ride.
+    getRampInSec: () => profileService.getProfile().rampInSec
   });
   const fitnessTestController = new FitnessTestController(workoutEngine);
   const workoutLibraryService = new WorkoutLibraryService(databaseService.repositories);
@@ -64,7 +68,6 @@ const bootstrap = async (): Promise<void> => {
   );
   const progressDashboardService = new ProgressDashboardService(databaseService.repositories);
   const stravaService = new StravaService(databaseService.repositories);
-  const profileService = new ProfileService(databaseService.repositories);
   const fitnessTestService = new FitnessTestService(databaseService.repositories, profileService);
 
   // Keep the Mac display awake while a workout is running or paused.

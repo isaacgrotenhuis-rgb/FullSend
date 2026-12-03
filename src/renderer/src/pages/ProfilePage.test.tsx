@@ -61,6 +61,8 @@ const makeProfile = (overrides: Partial<ProfileSectionProps> = {}): ProfileSecti
   setThresholdHrDraft: vi.fn(),
   maxHrDraft: "",
   setMaxHrDraft: vi.fn(),
+  rampInDraft: "",
+  setRampInDraft: vi.fn(),
   startEdit: vi.fn(),
   cancelEdit: vi.fn(),
   save: vi.fn().mockResolvedValue(undefined),
@@ -78,12 +80,14 @@ describe("ProfilePage account details", () => {
       <ProfilePage
         currentFtp={250}
         profile={makeProfile({
-          profile: { name: "Isaac", email: "isaac@example.com", ftpWatts: 250, weightKg: 70, mapWatts: null, thresholdHrBpm: null, maxHrBpm: null, onboardingCompletedAt: null }
+          profile: { name: "Isaac", email: "isaac@example.com", ftpWatts: 250, weightKg: 70, mapWatts: null, thresholdHrBpm: null, maxHrBpm: null, rampInSec: 5, onboardingCompletedAt: null }
         })}
         strava={makeStrava()}
       />
     );
 
+    expect(screen.getByLabelText("Ramp-in (seconds)")).toHaveValue(5);
+    expect(screen.getByLabelText("Ramp-in (seconds)")).toBeDisabled();
     expect(screen.getByLabelText("Name")).toHaveValue("Isaac");
     expect(screen.getByLabelText("Name")).toBeDisabled();
     expect(screen.getByLabelText("Email")).toHaveValue("isaac@example.com");

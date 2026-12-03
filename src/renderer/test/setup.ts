@@ -93,7 +93,6 @@ const createApiStub = (): KickrDesktopApi => ({
       "saveSession",
       "discardSession",
       "setIntensity",
-      "setRampDuration",
       "seek",
       "getSessionState",
       "getSessionTelemetry",

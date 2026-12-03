@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { DEFAULT_RAMP_IN_SEC } from "@shared/ipc/contracts";
 import { IntervalScheduler } from "@main/workout/intervalScheduler";
 import type { BleService } from "@main/ble/types";
 import type { IntervalCursor } from "@main/workout/intervalScheduler";
@@ -91,7 +92,7 @@ const createIdleState = (): WorkoutSessionState => ({
   lastError: null,
   liveMetrics: null,
   intensityMultiplier: 1,
-  rampDurationSec: 10
+  rampDurationSec: DEFAULT_RAMP_IN_SEC
 });
 
 export type AutoPauseOptions = {
@@ -104,6 +105,8 @@ export type AutoPauseOptions = {
 export type ErgWorkoutEngineOptions = {
   /** false disables auto-pause/resume entirely. */
   autoPause?: AutoPauseOptions | false;
+  /** The rider's ramp-in setting, read fresh at the start of each ride. */
+  getRampInSec?: () => number;
 };
 
 export const defaultAutoPause: AutoPauseOptions = { idleSec: 10, resumeSec: 2 };
@@ -127,6 +130,7 @@ export class ErgWorkoutEngine {
   private readonly minIntensityMultiplier = 0.5;
   private readonly maxIntensityMultiplier = 1.5;
   private readonly maxRampDurationSec = 60;
+  private readonly getRampInSec: () => number;
   // A live tile (power/cadence/speed/HR) reflects a real sensor reading only while a
   // fresh sample keeps arriving. Trainers and straps go quiet when you stop pedaling
   // or the signal drops rather than sending an explicit 0, so once a source hasn't
@@ -175,6 +179,7 @@ export class ErgWorkoutEngine {
     this.bleService = bleService;
     this.persistence = persistence;
     this.autoPause = options.autoPause === undefined ? defaultAutoPause : options.autoPause;
+    this.getRampInSec = options.getRampInSec ?? (() => DEFAULT_RAMP_IN_SEC);
     this.bleService.subscribeState((bleState) => {
       const nowMs = Date.now();
       // subscribeState fires on every BLE state change, not only telemetry updates.
@@ -708,7 +713,7 @@ export class ErgWorkoutEngine {
       lastError: null,
       liveMetrics: null,
       intensityMultiplier: 1,
-      rampDurationSec: this.state.rampDurationSec
+      rampDurationSec: this.resolveRampInSec()
     });
     this.persistEvent("session-started", { workoutId: request.workoutId ?? null });
 
@@ -836,6 +841,16 @@ export class ErgWorkoutEngine {
     const clamped = Math.min(this.maxIntensityMultiplier, Math.max(this.minIntensityMultiplier, multiplier));
     this.persistEvent("intensity-changed", { intensityMultiplier: clamped });
     this.patchState({ intensityMultiplier: clamped });
+  }
+
+  private resolveRampInSec(): number {
+    try {
+      const seconds = this.getRampInSec();
+      return Number.isFinite(seconds) ? Math.min(this.maxRampDurationSec, Math.max(0, Math.round(seconds))) : DEFAULT_RAMP_IN_SEC;
+    } catch (error) {
+      console.error("[ErgWorkoutEngine] reading ramp-in setting failed:", error);
+      return DEFAULT_RAMP_IN_SEC;
+    }
   }
 
   setRampDuration(sessionId: string, seconds: number): void {

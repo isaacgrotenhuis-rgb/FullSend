@@ -36,7 +36,6 @@ export const ipcChannels = {
     saveSession: "workout:save-session",
     discardSession: "workout:discard-session",
     setIntensity: "workout:set-intensity",
-    setRampDuration: "workout:set-ramp-duration",
     seek: "workout:seek",
     getSessionState: "workout:get-session-state",
     getSessionTelemetry: "workout:get-session-telemetry",
@@ -375,12 +374,11 @@ export const workoutSessionSetIntensityRequestSchema = z.object({
   intensityMultiplier: intensityMultiplierSchema
 });
 
-export const rampDurationSecSchema = z.number().min(0).max(60);
+/** Seconds the trainer takes to ease from the previous target into a new block's. */
+export const rampDurationSecSchema = z.number().int().min(0).max(60);
 
-export const workoutSessionSetRampDurationRequestSchema = z.object({
-  sessionId: z.string().min(1),
-  rampDurationSec: rampDurationSecSchema
-});
+/** Ramp-in used until the rider picks their own on the Profile page. */
+export const DEFAULT_RAMP_IN_SEC = 3;
 
 export const workoutSessionSeekRequestSchema = z.object({
   sessionId: z.string().min(1),
@@ -930,6 +928,8 @@ export const userProfileSchema = z.object({
   /** Threshold heart rate (cTHR) from a fitness test, drives HR zones. */
   thresholdHrBpm: z.number().int().min(80).max(220).nullable(),
   maxHrBpm: z.number().int().min(100).max(230).nullable(),
+  /** Ramp-in applied at the start of every ride; defaults to 3 s when unset. */
+  rampInSec: rampDurationSecSchema,
   onboardingCompletedAt: z.string().nullable()
 });
 
@@ -943,7 +943,9 @@ export const updateProfileRequestSchema = z.object({
   weightKg: z.number().min(20).max(300).nullable().optional(),
   mapWatts: z.number().int().min(100).max(1000).nullable().optional(),
   thresholdHrBpm: z.number().int().min(80).max(220).nullable().optional(),
-  maxHrBpm: z.number().int().min(100).max(230).nullable().optional()
+  maxHrBpm: z.number().int().min(100).max(230).nullable().optional(),
+  /** null resets to the default. */
+  rampInSec: rampDurationSecSchema.nullable().optional()
 });
 
 export const completeOnboardingRequestSchema = z.object({});
@@ -994,7 +996,6 @@ export type WorkoutSessionControlRequest = z.infer<typeof workoutSessionControlR
 export type IntensityMultiplier = z.infer<typeof intensityMultiplierSchema>;
 export type WorkoutSessionSetIntensityRequest = z.infer<typeof workoutSessionSetIntensityRequestSchema>;
 export type RampDurationSec = z.infer<typeof rampDurationSecSchema>;
-export type WorkoutSessionSetRampDurationRequest = z.infer<typeof workoutSessionSetRampDurationRequestSchema>;
 export type WorkoutSessionSeekRequest = z.infer<typeof workoutSessionSeekRequestSchema>;
 export type WorkoutPauseReason = z.infer<typeof workoutPauseReasonSchema>;
 export type FitnessTestLiveState = z.infer<typeof fitnessTestLiveStateSchema>;

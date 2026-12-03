@@ -70,6 +70,7 @@ const blankProfile: UserProfile = {
   mapWatts: null,
   thresholdHrBpm: null,
   maxHrBpm: null,
+  rampInSec: 3,
   onboardingCompletedAt: null
 };
 

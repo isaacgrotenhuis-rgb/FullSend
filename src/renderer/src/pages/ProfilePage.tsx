@@ -1,6 +1,12 @@
 import type { ReactElement } from "react";
 import { Gauge } from "lucide-react";
-import type { FitnessTestRecord, StravaStatus, StravaSyncEventSummary, UserProfile } from "@shared/ipc/contracts";
+import {
+  DEFAULT_RAMP_IN_SEC,
+  type FitnessTestRecord,
+  type StravaStatus,
+  type StravaSyncEventSummary,
+  type UserProfile
+} from "@shared/ipc/contracts";
 import { hrZonesFor, powerZonesFor } from "@shared/fitnessTest";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -50,6 +56,8 @@ export type ProfileSectionProps = {
   setThresholdHrDraft: (value: string) => void;
   maxHrDraft: string;
   setMaxHrDraft: (value: string) => void;
+  rampInDraft: string;
+  setRampInDraft: (value: string) => void;
   startEdit: () => void;
   cancelEdit: () => void;
   save: () => Promise<void>;
@@ -241,7 +249,9 @@ const NumberField = ({
   editing,
   draft,
   setDraft,
-  stored
+  stored,
+  min,
+  max
 }: {
   id: string;
   label: string;
@@ -249,6 +259,8 @@ const NumberField = ({
   draft: string;
   setDraft: (value: string) => void;
   stored: number | null | undefined;
+  min?: number;
+  max?: number;
 }): ReactElement => (
   <div className="flex flex-col gap-[5px]">
     <Label htmlFor={id} className={fieldLabelClass}>
@@ -257,6 +269,8 @@ const NumberField = ({
     <Input
       id={id}
       type="number"
+      min={min}
+      max={max}
       value={editing ? draft : (stored?.toString() ?? "")}
       onChange={(event) => setDraft(event.target.value)}
       disabled={!editing}
@@ -401,6 +415,26 @@ export const ProfilePage = ({ currentFtp, profile, strava, fitness }: Props): Re
             Goal event
           </Label>
           <Input id="profile-goal-event" value="" disabled placeholder="Not yet available" className={inputClass} />
+        </div>
+      </div>
+
+      <h2>Ride settings</h2>
+      <Separator className="my-4 h-[2px] bg-[var(--color-divider)]" />
+      <div className="mb-8 grid grid-cols-2 gap-4">
+        <div className="flex flex-col gap-[5px]">
+          <NumberField
+            id="profile-ramp-in"
+            label="Ramp-in (seconds)"
+            editing={editing}
+            draft={profile.rampInDraft}
+            setDraft={profile.setRampInDraft}
+            stored={profile.profile?.rampInSec ?? DEFAULT_RAMP_IN_SEC}
+            min={0}
+            max={60}
+          />
+          <p className="m-0 text-[11px] text-[color-mix(in_srgb,var(--color-text)_55%,transparent)]">
+            How long the trainer takes to ease into each new block's target. 0 switches it to an instant change.
+          </p>
         </div>
       </div>
 

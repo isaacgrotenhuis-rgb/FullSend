@@ -44,6 +44,7 @@ const profile: UserProfile = {
   mapWatts: null,
   thresholdHrBpm: null,
   maxHrBpm: null,
+  rampInSec: 3,
   onboardingCompletedAt: null
 };
 
@@ -141,6 +142,8 @@ describe("ProfilePage fitness and zones", () => {
     setThresholdHrDraft: vi.fn(),
     maxHrDraft: "",
     setMaxHrDraft: vi.fn(),
+    rampInDraft: "",
+    setRampInDraft: vi.fn(),
     startEdit: vi.fn(),
     cancelEdit: vi.fn(),
     save: vi.fn().mockResolvedValue(undefined),
