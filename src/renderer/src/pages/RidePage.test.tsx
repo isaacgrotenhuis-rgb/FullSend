@@ -69,10 +69,7 @@ const baseProps = {
   fetchSessionTelemetry: vi.fn().mockResolvedValue([]),
   discardWorkout: vi.fn().mockResolvedValue(undefined),
   finishRide: vi.fn().mockResolvedValue(undefined),
-  adjustIntensity: vi.fn().mockResolvedValue(undefined),
-  rampDurationInput: "0",
-  setRampDurationInput: vi.fn(),
-  applyRampDuration: vi.fn().mockResolvedValue(undefined)
+  adjustIntensity: vi.fn().mockResolvedValue(undefined)
 };
 
 describe("RidePage end-of-ride dialog", () => {

@@ -322,7 +322,8 @@ export const applySchema = (db: Database): void => {
   for (const [column, type] of [
     ["map_watts", "INTEGER"],
     ["threshold_hr_bpm", "INTEGER"],
-    ["max_hr_bpm", "INTEGER"]
+    ["max_hr_bpm", "INTEGER"],
+    ["ramp_in_sec", "INTEGER"]
   ] as const) {
     if (!profileColumnNames.has(column)) {
       db.exec(`ALTER TABLE user_profile ADD COLUMN ${column} ${type};`);

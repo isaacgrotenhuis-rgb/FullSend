@@ -331,6 +331,44 @@ describe("ErgWorkoutEngine finalize/discard", () => {
     await engine.stop(sessionId);
   });
 
+  it("uses the rider's ramp-in setting from the start of each ride to ease into a new block", async () => {
+    let rampInSec = 4;
+    engine = new ErgWorkoutEngine(
+      ble,
+      {
+        workoutSessions: repos.workoutSessions,
+        workoutSessionEvents: repos.workoutSessionEvents,
+        workoutSessionTelemetry: repos.workoutSessionTelemetry
+      },
+      { autoPause: false, getRampInSec: () => rampInSec }
+    );
+    ble.setTelemetry(120, 85);
+    const intervals = [
+      { kind: "work" as const, durationSec: 10, targetPowerWatts: 100, targetResistancePercent: null },
+      { kind: "work" as const, durationSec: 20, targetPowerWatts: 200, targetResistancePercent: null }
+    ];
+    const first = await engine.start({ workoutId: null, deviceId: "dev1", intervals });
+    expect(engine.getState().rampDurationSec).toBe(4);
+
+    // Settle on block 1, then step into block 2: the target climbs over 4 s instead of jumping.
+    await vi.advanceTimersByTimeAsync(9_000);
+    expect(engine.getState().liveMetrics?.targetPowerWatts).toBe(100);
+    const climb: number[] = [];
+    for (let second = 0; second < 6; second += 1) {
+      await vi.advanceTimersByTimeAsync(1000);
+      climb.push(engine.getState().liveMetrics?.targetPowerWatts ?? -1);
+    }
+    expect(climb.some((watts) => watts > 100 && watts < 200)).toBe(true);
+    expect(climb).toEqual([...climb].sort((a, b) => a - b));
+    expect(climb.at(-1)).toBe(200);
+    await engine.stop(first);
+
+    // A Profile change takes effect on the next ride; 0 switches the ease off.
+    rampInSec = 0;
+    await engine.start({ workoutId: null, deviceId: "dev1", intervals });
+    expect(engine.getState().rampDurationSec).toBe(0);
+  });
+
   it("runs a free-ride block in resistance mode (null power, 0% resistance)", async () => {
     ble.setTelemetry(110, 80);
     const sessionId = await engine.start({

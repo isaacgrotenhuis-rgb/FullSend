@@ -1,5 +1,5 @@
 import type { Repositories } from "@main/database/repositories";
-import type { UpdateProfileRequest, UserProfile } from "@shared/ipc/contracts";
+import { DEFAULT_RAMP_IN_SEC, type UpdateProfileRequest, type UserProfile } from "@shared/ipc/contracts";
 
 type ProfileRow = {
   name: string | null;
@@ -9,6 +9,7 @@ type ProfileRow = {
   map_watts: number | null;
   threshold_hr_bpm: number | null;
   max_hr_bpm: number | null;
+  ramp_in_sec: number | null;
   onboarding_completed_at: string | null;
 };
 
@@ -23,6 +24,7 @@ const emptyProfile: UserProfile = {
   mapWatts: null,
   thresholdHrBpm: null,
   maxHrBpm: null,
+  rampInSec: DEFAULT_RAMP_IN_SEC,
   onboardingCompletedAt: null
 };
 
@@ -36,6 +38,7 @@ const toProfile = (row: ProfileRow | undefined): UserProfile => {
     mapWatts: row.map_watts ?? null,
     thresholdHrBpm: row.threshold_hr_bpm ?? null,
     maxHrBpm: row.max_hr_bpm ?? null,
+    rampInSec: row.ramp_in_sec ?? DEFAULT_RAMP_IN_SEC,
     onboardingCompletedAt: row.onboarding_completed_at
   };
 };

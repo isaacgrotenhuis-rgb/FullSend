@@ -883,6 +883,7 @@ export class ProfileRepository extends BaseRepository {
     mapWatts?: number | null;
     thresholdHrBpm?: number | null;
     maxHrBpm?: number | null;
+    rampInSec?: number | null;
   }): void {
     const columnByField: Array<[keyof typeof input, string]> = [
       ["name", "name"],
@@ -891,7 +892,8 @@ export class ProfileRepository extends BaseRepository {
       ["weightKg", "weight_kg"],
       ["mapWatts", "map_watts"],
       ["thresholdHrBpm", "threshold_hr_bpm"],
-      ["maxHrBpm", "max_hr_bpm"]
+      ["maxHrBpm", "max_hr_bpm"],
+      ["rampInSec", "ramp_in_sec"]
     ];
     const provided = columnByField.filter(([field]) => field in input);
 

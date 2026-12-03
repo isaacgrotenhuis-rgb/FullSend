@@ -71,7 +71,6 @@ import {
   workoutIdResultSchema,
   workoutSessionControlRequestSchema,
   workoutSessionSetIntensityRequestSchema,
-  workoutSessionSetRampDurationRequestSchema,
   workoutSessionSeekRequestSchema,
   startFitnessTestRequestSchema,
   startFitnessTestResultSchema,
@@ -262,15 +261,6 @@ export const registerIpcHandlers = (
     okResultSchema,
     async (_event, input) => {
       workoutEngine.setIntensity(input.sessionId, input.intensityMultiplier);
-      return { ok: true };
-    }
-  );
-  safeHandle(
-    ipcChannels.workout.setRampDuration,
-    workoutSessionSetRampDurationRequestSchema,
-    okResultSchema,
-    async (_event, input) => {
-      workoutEngine.setRampDuration(input.sessionId, input.rampDurationSec);
       return { ok: true };
     }
   );

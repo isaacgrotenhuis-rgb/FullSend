@@ -41,7 +41,6 @@ import type {
   WorkoutSummary,
   WorkoutSessionControlRequest,
   WorkoutSessionSetIntensityRequest,
-  WorkoutSessionSetRampDurationRequest,
   WorkoutSessionSeekRequest,
   StartFitnessTestRequest,
   StartFitnessTestResult,
@@ -99,7 +98,6 @@ export interface KickrDesktopApi {
     saveSession: (request: WorkoutSessionControlRequest) => Promise<WorkoutSessionSummary>;
     discardSession: (request: WorkoutSessionControlRequest) => Promise<OkResult>;
     setIntensity: (request: WorkoutSessionSetIntensityRequest) => Promise<OkResult>;
-    setRampDuration: (request: WorkoutSessionSetRampDurationRequest) => Promise<OkResult>;
     seek: (request: WorkoutSessionSeekRequest) => Promise<OkResult>;
     getSessionState: () => Promise<WorkoutSessionState>;
     getSessionTelemetry: (request: WorkoutSessionControlRequest) => Promise<WorkoutSessionTelemetrySamples>;

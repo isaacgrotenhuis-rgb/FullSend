@@ -77,9 +77,6 @@ type Props = {
   applyFitnessTest?: (testId: string, apply: ApplyFitnessTestRequest["apply"]) => Promise<FitnessTestRecord>;
   /** Current profile, for the results' "from → to". */
   profile?: UserProfile | null;
-  rampDurationInput: string;
-  setRampDurationInput: (value: string) => void;
-  applyRampDuration: () => Promise<void>;
 };
 
 export const RidePage = ({
@@ -103,10 +100,7 @@ export const RidePage = ({
   keepGoingFitnessTest = async () => {},
   fetchFitnessTestResult,
   applyFitnessTest,
-  profile = null,
-  rampDurationInput,
-  setRampDurationInput,
-  applyRampDuration
+  profile = null
 }: Props): ReactElement => {
   // postToStrava state disabled along with the checkbox below (Strava
   // integration isn't functional yet). finishRide is always called with
@@ -508,29 +502,6 @@ export const RidePage = ({
           </div>
         )}
 
-        <div className="flex items-center gap-2">
-          <label htmlFor="ramp-in" className="text-right">
-            <div className="text-sm font-semibold">Ramp-in</div>
-            <div className="text-xs text-muted-foreground">Seconds to ease into targets</div>
-          </label>
-          <Input
-            id="ramp-in"
-            className="h-9 w-16 bg-background text-center tabular-nums"
-            type="number"
-            min={0}
-            max={60}
-            value={rampDurationInput}
-            onChange={(event) => setRampDurationInput(event.target.value)}
-            disabled={liveWorkoutBusy || !isWorkoutSessionActive}
-          />
-          <Button
-            variant="outline"
-            disabled={liveWorkoutBusy || !isWorkoutSessionActive}
-            onClick={() => void applyRampDuration()}
-          >
-            Apply
-          </Button>
-        </div>
       </RideCard>
 
       {/* Deliberately non-dismissible: this is the end-of-ride summary, and unlike
