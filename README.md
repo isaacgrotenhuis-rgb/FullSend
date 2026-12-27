@@ -76,7 +76,7 @@ completed rides to Strava. It is fully independent of SportCoach.
   the main process.
 - **@abandonware/noble** — BLE transport (scan / connect / disconnect, GATT).
 - **Vitest** — unit tests for the main-process services.
-- **electron-builder** — macOS packaging (arm64 dmg + zip).
+- **electron-builder** — macOS packaging (arm64 + x64 dmg and zip).
 
 ## Architecture
 
@@ -156,7 +156,7 @@ just works.
 
 ## Packaging
 
-`electron-builder.yml` produces an arm64 macOS **dmg** and **zip** with hardened
+`electron-builder.yml` produces arm64 and x64 (Intel) macOS **dmg** and **zip** files with hardened
 runtime and Bluetooth usage descriptions. Native modules are unpacked from the
 asar and rebuilt against the packaged Electron ABI. Signing/notarization is
 wired but optional — use `npm run dist:local` for an unsigned build.
@@ -225,4 +225,4 @@ strap. See [`trainer-simulator-ios/README.md`](trainer-simulator-ios/README.md).
   mapping, not file upload.
 - Real third-party workout import (`.zwo` / `.erg` / `.swi`) is not implemented;
   the bank is `.fsw`-only.
-- Packaging targets macOS arm64 only.
+- Packaging targets macOS only (arm64 and x64).

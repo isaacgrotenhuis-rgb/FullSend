@@ -21,12 +21,16 @@ asarUnpack:
 npmRebuild: true
 
 mac:
+  # Keep arm64 last: native modules are rebuilt in node_modules per arch, and the
+  # last one built is what `npm run dev` picks up on an Apple Silicon machine.
   target:
     - target: dmg
       arch:
+        - x64
         - arm64
     - target: zip
       arch:
+        - x64
         - arm64
   category: public.app-category.healthcare-fitness
   icon: build/icon.icns
@@ -39,6 +43,8 @@ mac:
     NSBluetoothPeripheralUsageDescription: Full Send connects to your smart trainer and sensors over Bluetooth.
 
 dmg:
+  # Without this, electron-builder leaves the arch off the x64 file name.
+  artifactName: ${productName}-${version}-${arch}.${ext}
   contents:
     - x: 130
       y: 220
