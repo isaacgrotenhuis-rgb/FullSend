@@ -21,6 +21,11 @@ type PlannedWorkoutRow = {
   intensity_factor: number | null;
 };
 
+type PlanRow = {
+  id: string;
+  created_at: string;
+};
+
 type FtpRow = {
   captured_at: string;
   ftp_watts: number | null;
@@ -33,6 +38,14 @@ const toIsoDate = (date: Date): string => {
   const month = `${date.getUTCMonth() + 1}`.padStart(2, "0");
   const day = `${date.getUTCDate()}`.padStart(2, "0");
   return `${year}-${month}-${day}`;
+};
+
+/** The rider's calendar date for a SQLite `datetime('now')` value (UTC, no zone marker). */
+const localDateOfSqliteTimestamp = (timestamp: string): string => {
+  const date = new Date(`${timestamp.replace(" ", "T")}Z`);
+  const month = `${date.getMonth() + 1}`.padStart(2, "0");
+  const day = `${date.getDate()}`.padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
 };
 
 const startOfWeekSunday = (isoDate: string): string => {
@@ -82,9 +95,8 @@ export class ProgressDashboardService {
     const currentWeekStart = startOfWeekSunday(toIsoDate(today));
     const firstWeek = addDays(currentWeekStart, -7 * (normalizedWeeksBack - 1));
 
-    const plannedRows = pickOnePlanPerWeek(
-      this.repositories.planWeekWorkouts.listPlannedWithWorkoutLoad() as PlannedWorkoutRow[]
-    );
+    const allPlannedRows = this.repositories.planWeekWorkouts.listPlannedWithWorkoutLoad() as PlannedWorkoutRow[];
+    const plannedRows = pickOnePlanPerWeek(allPlannedRows);
     const completedRows = this.repositories.workoutSessions.listCompletedWithWorkoutLoad() as CompletedWorkoutRow[];
     const ftpRows = this.repositories.metricsSnapshots.listFtpTrend(24) as FtpRow[];
 
@@ -94,7 +106,6 @@ export class ProgressDashboardService {
       weekBuckets.set(weekStart, { plannedLoad: 0, actualLoad: 0, plannedCount: 0, completedCount: 0 });
     }
 
-    const plannedWorkoutIds = new Set<string>();
     for (const row of plannedRows) {
       if (!weekBuckets.has(row.start_date)) {
         continue;
@@ -105,11 +116,29 @@ export class ProgressDashboardService {
       }
       bucket.plannedLoad += computeLoad(row.duration_seconds, row.intensity_factor);
       bucket.plannedCount += 1;
-      plannedWorkoutIds.add(row.workout_id);
+    }
+
+    // Compliance covers only the active plan, from the day it was created: a
+    // plan's first weeks can be dated before that, and nobody could have ridden
+    // those. It reads every planned row because pickOnePlanPerWeek gives a week
+    // two plans share to the older one.
+    const [activePlan] = this.repositories.trainingPlans.listByStatus("active") as PlanRow[];
+    const plannedWorkoutIds = new Set<string>();
+    if (activePlan) {
+      const complianceStart = localDateOfSqliteTimestamp(activePlan.created_at);
+      for (const row of allPlannedRows) {
+        if (
+          row.plan_id === activePlan.id &&
+          weekBuckets.has(row.start_date) &&
+          addDays(row.start_date, row.day_index) >= complianceStart
+        ) {
+          plannedWorkoutIds.add(row.workout_id);
+        }
+      }
     }
 
     let completedWorkoutsCount = 0;
-    let completedPlannedCount = 0;
+    const completedPlannedIds = new Set<string>();
     for (const row of completedRows) {
       const weekStart = startOfWeekSunday(row.started_at);
       if (!weekBuckets.has(weekStart)) {
@@ -123,7 +152,7 @@ export class ProgressDashboardService {
       bucket.completedCount += 1;
       completedWorkoutsCount += 1;
       if (row.workout_id && plannedWorkoutIds.has(row.workout_id)) {
-        completedPlannedCount += 1;
+        completedPlannedIds.add(row.workout_id);
       }
     }
 
@@ -134,13 +163,8 @@ export class ProgressDashboardService {
       variance: round(bucket.actualLoad - bucket.plannedLoad)
     }));
 
-    const plannedWorkoutsCount = weeklyLoad.reduce((sum, item) => {
-      const bucket = weekBuckets.get(item.weekStart);
-      return sum + (bucket?.plannedCount ?? 0);
-    }, 0);
-
     const planCompliancePercent =
-      plannedWorkoutsCount > 0 ? round((completedPlannedCount / plannedWorkoutsCount) * 100) : null;
+      plannedWorkoutIds.size > 0 ? round((completedPlannedIds.size / plannedWorkoutIds.size) * 100) : null;
 
     const totalPlannedLoad = weeklyLoad.reduce((sum, week) => sum + week.plannedLoad, 0);
     const totalActualLoad = weeklyLoad.reduce((sum, week) => sum + week.actualLoad, 0);
