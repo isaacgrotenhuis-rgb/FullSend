@@ -555,6 +555,7 @@ export const App = (): ReactElement => {
     setCurrentPlanName(result.name);
     setPlanEventDate(result.eventDate);
     setStatus(`Adapted to version ${result.versionNumber} using ${result.appliedStrategy}`);
+    void refreshDashboard();
   };
 
   const deletePlan = async (): Promise<void> => {
